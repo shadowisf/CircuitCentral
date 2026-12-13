@@ -6,6 +6,8 @@ Customers register, browse the product catalog, fill a cart and place orders. Th
 
 ![CircuitCentral](https://github.com/shadowisf/CircuitCentral/assets/97739695/79e29d50-e889-43cf-846f-2726add067a7)
 
+<br>
+
 ## What each user can do
 
 Everyone starts at the **Login** screen. New customers click through to **Register** (name, email, password, phone and address).
@@ -29,6 +31,8 @@ The admin sees every screen, with add, update, delete, clear, refresh and search
 | **Orders**    | Place orders for any customer, or change an order's customer, date, status, payment method and payment status. Deleting an order also deletes its items and transaction. |
 
 Order status is one of `pending`, `dispatched`, `delivered`, `cancelled` or `COMPLETED`. Payment (transaction) status is `pending`, `success` or `failed`.
+
+<br>
 
 ## Tech stack
 
@@ -76,6 +80,8 @@ Placing an order creates a transaction, then the order, then one `OrderDetail` r
 - The app connects straight to SQL Server with Windows authentication, so the login screen decides which screens you see but isn't a real security boundary: anyone who can run the app on that machine can reach the database.
 - The admin login is set in `Program.cs` (`adminEmail` and `adminPassword`, both `admin` by default). Change them before showing the app to anyone.
 - Customer and staff passwords are stored in plain text, and the admin can see them in the Customers and Staff tables. Don't use real passwords.
+
+<br>
 
 ## Running it locally
 
