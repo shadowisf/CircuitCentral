@@ -1,184 +1,98 @@
-# CIRCUITCENTRAL
-![ImageCircuitCentral1](https://github.com/shadowisf/CircuitCentral/assets/97739695/79e29d50-e889-43cf-846f-2726add067a7)
+# ⚡ CircuitCentral
 
-&emsp;
+A Windows desktop app for running a small electronics shop, built with C# WinForms and SQL Server.
 
-## SETUP
-Before starting the application, there are a few things that needs to be configured.
-1. Install Visual Studio, with WinForms and .NET 8.0.
-2. Install Microsoft SQL Server
-3. Clone or download this repository and open the solution file (the CircuitCentral.sln file) in Visual Studio.
-4. Create a local database named **"CircuitCentral"**, inside Microsoft SQL Server Management Studio (SMSS).
-- A .txt file that has all necessary queries to create the database is provided inside the repository or pasted inside here.
-- Inside SMSS, just click "New Query" and copy and paste the SQL queries I have provided and click Execute.
-5. Connect the database via Server Explorer in Visual Studio.
-- If you are facing any connection errors, try to set Encrypt to Optional (False) and disable Trust Server Certificate (this is not recommended but since we are only working on a local database, it is passable.)
-6. Copy the connecting string from properties of database
-7. Paste the connection string on the public constant variable named **"ConnectionString"**. This is found under **public class Function** inside Program.cs
-8. Optional: set admin login details to your preference. This is found right under ConnetionString constant variable inside Program.cs
-9. Run the project
-10. If logging in with admin priviledges, type "admin" for both email address and password. If first time logging in, register first.
+Customers register, browse the product catalog, fill a cart and place orders. The shop admin manages everything behind it: customers, staff, suppliers, products, and the status and payment of every order.
 
-&emsp;
+![CircuitCentral](https://github.com/shadowisf/CircuitCentral/assets/97739695/79e29d50-e889-43cf-846f-2726add067a7)
 
-## SQL
-Below is the SQL query provided. I have provided pre-existing records for testing. If you want to start blank copy the query only until OrderDetail table creation.
+---
+
+## What each user can do
+
+Everyone starts at the **Login** screen. New customers click through to **Register** (name, email, password, phone and address).
+
+### Customer
+
+- **Products:** browse the catalog with pictures, prices and descriptions, and search it.
+- **Orders → create orders:** add products to a cart (adding one twice raises the quantity), remove items, pick a payment method (cash, card or bank) and place the order. New orders start as `pending`.
+- **Orders → manage orders:** see their own past orders, read-only.
+
+### Admin
+
+The admin sees every screen, with add, update, delete, clear, refresh and search on each.
+
+| Screen        | What it's for                                                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Customers** | Customer accounts and their addresses. A customer with orders can't be deleted.                                                                     |
+| **Staff**     | Staff records with a department (sales & marketing, customer support, operations & logistics, technology & IT, product management).                 |
+| **Suppliers** | Supplier contact details and addresses.                                                                                                             |
+| **Products**  | Name, category, description, price in AED, stock, supplier and picture. The picture is a web link or a local file picked with **Upload Local Image**. |
+| **Orders**    | Place orders for any customer, or change an order's customer, date, status, payment method and payment status. Deleting an order also deletes its items and transaction. |
+
+Order status is one of `pending`, `dispatched`, `delivered`, `cancelled` or `COMPLETED`. Payment (transaction) status is `pending`, `success` or `failed`.
+
+---
+
+## Tech stack
+
+| Part     | What                                                       |
+| -------- | ---------------------------------------------------------- |
+| App      | C#, Windows Forms, .NET 8 (`net8.0-windows`)               |
+| Database | Microsoft SQL Server, through `System.Data.SqlClient` 4.8.6 |
+| IDE      | Visual Studio                                              |
+
 ```
-CREATE DATABASE CircuitCentral;
-GO
-
-USE CircuitCentral;
-GO
-
-CREATE TABLE Address (
-  id INT NOT NULL IDENTITY(1,1) PRIMARY KEY,
-  street VARCHAR(255) NOT NULL,
-  city VARCHAR(255) NOT NULL,
-  postal_code VARCHAR(255) NOT NULL,
-  country VARCHAR(255) NOT NULL
-);
-GO
-
-CREATE TABLE Supplier (
-  id INT NOT NULL IDENTITY(7000,1) PRIMARY KEY,
-  name VARCHAR(255) NOT NULL,
-  email_address VARCHAR(255) NOT NULL,
-  phone_number VARCHAR(255) NOT NULL,
-  address_id INT NOT NULL,
-  CONSTRAINT FK_Supplier_Address FOREIGN KEY (address_id) REFERENCES Address (id)
-);
-GO
-
-CREATE TABLE Customer (
-  id INT NOT NULL IDENTITY(1000,1) PRIMARY KEY,
-  name VARCHAR(255) NOT NULL,
-  email_address VARCHAR(255) NOT NULL,
-  [password] VARCHAR(255) NOT NULL,
-  phone_number VARCHAR(20) NOT NULL,
-  address_id INT NOT NULL,
-  CONSTRAINT FK_Customer_Address FOREIGN KEY (address_id) REFERENCES [Address] (id)
-);
-GO
-
-CREATE TABLE Staff (
-  id INT NOT NULL IDENTITY(500,1) PRIMARY KEY,
-  name VARCHAR(255) NOT NULL,
-  email_address VARCHAR(255) NOT NULL,
-  [password] VARCHAR(255) NOT NULL,
-  phone_number VARCHAR(20) NOT NULL,
-  department VARCHAR(255) NOT NULL,
-  address_id INT NOT NULL,
-  CONSTRAINT FK_Staff_Address FOREIGN KEY (address_id) REFERENCES [Address] (id)
-);
-GO
-
-CREATE TABLE Product (
-  id INT NOT NULL IDENTITY(3000,1) PRIMARY KEY,
-  supplier_id INT NOT NULL,
-  name VARCHAR(255) NOT NULL,
-  [description] VARCHAR(255) NOT NULL,
-  category VARCHAR(255) NOT NULL,
-  price DECIMAL(10,2) NOT NULL,
-  [stock] INT NOT NULL,
-[image_link] VARCHAR(255),
-  CONSTRAINT FK_Product_Supplier FOREIGN KEY (supplier_id) REFERENCES Supplier (id)
-);
-GO
-
-CREATE TABLE [Transaction] (
-  id INT NOT NULL IDENTITY(9000,1) PRIMARY KEY,
-  total_amount DECIMAL(10,2) NOT NULL,
-  payment_method NVARCHAR(20) NOT NULL,
-  [date] DATE NOT NULL,
-  [status] NVARCHAR(20) NOT NULL
-);
-GO
-
-CREATE TABLE [Order] (
-  id INT NOT NULL IDENTITY(5000,1) PRIMARY KEY,
-  customer_id INT NOT NULL,
-  transaction_id INT NOT NULL,
-  [date] DATE NOT NULL,
-  [status] NVARCHAR(20) NOT NULL,
-  CONSTRAINT FK_Order_Customer FOREIGN KEY (customer_id) REFERENCES Customer (id),
-  CONSTRAINT FK_Order_Transaction FOREIGN KEY (transaction_id) REFERENCES [Transaction] (id)
-);
-GO
-
-CREATE TABLE OrderDetail (
-  id INT NOT NULL IDENTITY(1,1) PRIMARY KEY,
-order_id INT NOT NULL,
-  product_id INT NOT NULL,
-  unit_price INT NOT NULL,
-  quantity INT NOT NULL,
-  CONSTRAINT FK_OrderDetail_Product FOREIGN KEY (product_id) REFERENCES Product (id),
-CONSTRAINT FK_OrderDetail_Order FOREIGN KEY (order_id) REFERENCES [Order] (id)
-);
-GO
-
-
-
-INSERT INTO Address (street, city, postal_code, country)
-VALUES
-('123 Main St', 'Anytown', '12345', 'USA'),
-('456 Elm St', 'Otherville', '67890', 'UK'),
-('789 Oak St', 'Sometown', '13579', 'Canada'),
-('321 Pine St', 'Anothercity', '24680', 'Australia'),
-('555 Maple St', 'Yourtown', '98765', 'Germany');
-
-INSERT INTO Supplier (name, email_address, phone_number, address_id)
-VALUES
-('TechCorp', 'techcorp@example.com', '123-456-7890', 1),
-('ElectroTech', 'electrotech@example.com', '987-654-3210', 2),
-('GadgetMasters', 'gadgetmasters@example.com', '555-555-5555', 3),
-('CircuitWorld', 'circuitworld@example.com', '111-222-3333', 4),
-('FutureElectronics', 'future@example.com', '999-888-7777', 5);
-
-INSERT INTO Customer (name, email_address, [password], phone_number, address_id)
-VALUES
-('John Doe', 'john.doe@example.com', 'password123', '111-111-1111', 2),
-('Jane Smith', 'jane.smith@example.com', 'password456', '222-222-2222', 3),
-('Alice Johnson', 'alice.johnson@example.com', 'password789', '333-333-3333', 4),
-('Bob Brown', 'bob.brown@example.com', 'passwordabc', '444-444-4444', 5),
-('Emily Davis', 'emily.davis@example.com', 'passworddef', '555-555-5555', 1),
-('Mark Wilson', 'mark.wilson@example.com', 'passwordghi', '666-666-6666', 3),
-('Sarah Lee', 'sarah.lee@example.com', 'passwordjkl', '777-777-7777', 4),
-('David Taylor', 'david.taylor@example.com', 'passwordmno', '888-888-8888', 5),
-('Emma Clark', 'emma.clark@example.com', 'passwordpqr', '999-999-9999', 1),
-('James Martinez', 'james.martinez@example.com', 'passwordstu', '000-000-0000', 2);
-
-INSERT INTO Staff (name, email_address, [password], phone_number, department, address_id)
-VALUES
-('Michael Johnson', 'michael.johnson@example.com', 'staffpass1', '111-222-3333', 'Sales & Marketing', 1),
-('Jennifer Williams', 'jennifer.williams@example.com', 'staffpass2', '222-333-4444', 'Sales & Marketing', 2),
-('Christopher Brown', 'christopher.brown@example.com', 'staffpass3', '333-444-5555', 'Technology & IT', 3),
-('Amanda Jones', 'amanda.jones@example.com', 'staffpass4', '444-555-6666', 'Operations & Logistics', 4),
-('Matthew Garcia', 'matthew.garcia@example.com', 'staffpass5', '555-666-7777', 'Product Management', 5);
-
-INSERT INTO Product (supplier_id, name, [description], category, price, [stock], image_link)
-VALUES
-(7001, 'iPhone 15 Pro Max', '(256 GB) - Natural Titanium', 'smartphones & mobile devices', 4499.99, 85, 'https://m.media-amazon.com/images/I/81YSmKnlijL._AC_SL1500_.jpg'),
-(7004, 'Sony WH-1000XM4', 'Wireless Noise Cancelling Bluetooth Over-Ear Headphones With Speak To Chat Function And Mic For Phone Call, Black, Universal', 'audio & headphones', 799.99, 92, 'https://m.media-amazon.com/images/I/41xvg7mwu3L._AC_SL1000_.jpg'),
-(7000, 'Microsoft Xbox Series X', '1TB Game Console - Black', 'gaming & accessories', 1599.99, 63, 'https://m.media-amazon.com/images/I/51ojzJk77qL._AC_SL1500_.jpg'),
-(7003, 'Dell XPS 9370-7040', '4K HD Touchscreen Display Laptop, Intel Core i7, 13.3 Inch, 1TB SSD, 16GB RAM, Intel UHD Graphics 620, Windows 10, Eng KB, Silver', 'computers & laptops', 3199.99, 12, 'https://m.media-amazon.com/images/I/71AgLjviG3L._AC_SL1280_.jpg'),
-(7002, 'ASUS RT-AX86U Pro', 'Dual Band WiFi 6 Extendable Gaming Router, 2.5G Port, Gaming Port, Mobile Game Mode, Port Forwarding, Subscription-free Network Security, VPN, AiMesh Compatible', 'networking & accessories', 899.99, 87, 'https://m.media-amazon.com/images/I/71SISFYdqDL._AC_SL1500_.jpg');
-
-INSERT INTO [Transaction] (total_amount, payment_method, [date], [status])
-VALUES
-(4499.99, 'cash', '2024-04-28', 'pending'),
-(3999.98, 'card', '2024-04-28', 'failed'),
-(2699.97, 'bank', '2024-04-28', 'success');
-
-INSERT INTO [Order] (customer_id, transaction_id, [date], [status])
-VALUES
-(1004, 9000, '2024-04-28', 'pending'),
-(1005, 9001, '2024-04-28', 'cancelled'),
-(1009, 9002, '2024-04-28', 'delivered');
-
-INSERT INTO OrderDetail (order_id, product_id, unit_price, quantity)
-VALUES
-(5000, 3000, 4499, 1),
-(5001, 3001, 799, 1),
-(5001, 3003, 3199, 1),
-(5002, 3004, 899, 3);
+CircuitCentral/
+├─ CircuitCentral.sln
+├─ SQL QUERY.txt                       # creates the database and adds sample data
+└─ e-commerce management system/
+   ├─ CircuitCentral.csproj
+   ├─ Program.cs                       # entry point, connection string, admin login, shared helpers
+   ├─ Login.cs / Register.cs
+   ├─ Product.cs                       # product catalog and management
+   ├─ Order.cs                         # cart, ordering and order management
+   ├─ Customer.cs / Staff.cs / Supplier.cs
+   ├─ Transaction.cs                   # unfinished, left out of the build
+   └─ Properties/
 ```
+
+Each screen is a form (`*.cs` for the logic, `*.Designer.cs` for the layout). `Function` in `Program.cs` holds the code the forms share: the connection string, creating addresses, orders and transactions, loading tables, and switching between forms.
+
+### Data model
+
+| Table           | Holds                                                         | IDs start at |
+| --------------- | ------------------------------------------------------------- | ------------ |
+| `Address`       | Street, city, postal code, country for customers, staff and suppliers | 1     |
+| `Customer`      | Customer accounts                                             | 1000         |
+| `Staff`         | Staff members and their department                            | 500          |
+| `Supplier`      | Suppliers                                                     | 7000         |
+| `Product`       | Products, each linked to a supplier                           | 3000         |
+| `[Order]`       | An order: customer, date, status                              | 5000         |
+| `OrderDetail`   | The products in an order, with unit price and quantity        | 1            |
+| `[Transaction]` | The payment for an order: total, method, date, status         | 9000         |
+
+Placing an order creates a transaction, then the order, then one `OrderDetail` row per cart item, and keeps the transaction total up to date. Stock is not reduced when an order is placed.
+
+### Security
+
+- All queries take user input as parameters, not by building SQL strings.
+- The app connects straight to SQL Server with Windows authentication, so the login screen decides which screens you see but isn't a real security boundary: anyone who can run the app on that machine can reach the database.
+- The admin login is set in `Program.cs` (`adminEmail` and `adminPassword`, both `admin` by default). Change them before showing the app to anyone.
+- Customer and staff passwords are stored in plain text, and the admin can see them in the Customers and Staff tables. Don't use real passwords.
+
+---
+
+## Running it locally
+
+Requires **Windows**, **Visual Studio 2022** with the **.NET desktop development** workload (.NET 8), and **Microsoft SQL Server** (Express is fine) with **SQL Server Management Studio**.
+
+1. Clone the repository and open `CircuitCentral.sln` in Visual Studio.
+2. In SQL Server Management Studio, click **New Query**, paste the contents of `SQL QUERY.txt` and click **Execute**. This creates the `CircuitCentral` database with sample suppliers, customers, staff, products and orders. To start empty, run it only up to the end of the `OrderDetail` table.
+3. In Visual Studio, connect to the database from **Server Explorer**. If the connection fails, set **Encrypt** to **Optional (False)**. This is fine for a local database.
+4. Copy the connection string from the database's **Properties**.
+5. Paste it into `ConnectionString` in the `Function` class in `Program.cs`, replacing the one there.
+6. Optional: change `adminEmail` and `adminPassword` just below it.
+7. Run the project (**F5**).
+
+Log in as the admin, sign in with one of the sample customers from `SQL QUERY.txt`, or register a new customer.
